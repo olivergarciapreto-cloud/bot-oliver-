@@ -1,3 +1,4 @@
+
 import os
 import random
 import asyncio
@@ -138,6 +139,10 @@ async def manejar_texto(update: Update, context: ContextTypes.DEFAULT_TYPE):
     chat_id = update.effective_chat.id
     uid = update.effective_user.id
 
+    if txt == "/start":
+        await update.message.reply_text("¡Hola! Ya puedes recibir tus cartas por privado.")
+        return
+
     if txt == "#uno create":
         if chat_id in salas:
             await update.message.reply_text("Ya hay sala.")
@@ -259,9 +264,24 @@ async def manejar_texto(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
 def main():
+    PORT = int(os.environ.get("PORT", 8080))
+    URL = os.environ.get("RENDER_EXTERNAL_URL")
+
     app = Application.builder().token(TOKEN).build()
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, manejar_texto))
-    app.run_polling()
+
+    if URL:
+        async def run():
+            await app.bot.set_webhook(f"{URL}/{TOKEN}")
+            await app.run_webhook(
+                listen="0.0.0.0",
+                port=PORT,
+                url_path=TOKEN,
+                webhook_url=f"{URL}/{TOKEN}"
+            )
+        asyncio.run(run())
+    else:
+        app.run_polling()
 
 if __name__ == "__main__":
-    main()
+    main()        
